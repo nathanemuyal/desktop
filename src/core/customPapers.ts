@@ -15,6 +15,9 @@ export interface CustomPaper<P = Record<string, unknown>> {
   // Warehouse and retail lists depend on the printer; the other tabs omit it.
   printer?: CustomPaperPrinter;
   paper: P;
+  // Other settings kept with the size (the warehouse stores its barcode and
+  // text sizes here). Opaque to this module; the tab checks them on apply.
+  settings?: Record<string, unknown>;
 }
 export class CustomPaperError extends Error {
   constructor(
@@ -47,6 +50,7 @@ function validEntry(v: unknown): CustomPaper | null {
     paper: v.paper,
   };
   if (v.printer !== undefined) entry.printer = v.printer as CustomPaperPrinter;
+  if (isRecord(v.settings)) entry.settings = v.settings;
   return entry;
 }
 /** Every saved size, in the order they were saved. Damaged entries are dropped. */
@@ -164,13 +168,14 @@ export function saveCustomPaper<P extends object>(
     paper: structuredClone(entry.paper) as Record<string, unknown>,
   };
   if (entry.printer !== undefined) saved.printer = entry.printer;
+  if (entry.settings) saved.settings = structuredClone(entry.settings);
   write([...list, saved]);
   return saved as CustomPaper<P>;
 }
 /** Renames a size or replaces its dimensions. Unknown ids are left alone. */
 export function updateCustomPaper<P extends object>(
   id: string,
-  patch: { name?: string; paper?: P },
+  patch: { name?: string; paper?: P; settings?: Record<string, unknown> },
 ): CustomPaper<P> | null {
   const list = loadCustomPapers();
   const existing = list.find((p) => p.id === id);
@@ -181,6 +186,7 @@ export function updateCustomPaper<P extends object>(
       ? (structuredClone(patch.paper) as Record<string, unknown>)
       : existing.paper,
   };
+  if (patch.settings) next.settings = structuredClone(patch.settings);
   if (patch.name !== undefined)
     next.name = checkName(list, { ...next, name: patch.name });
   write(list.map((p) => (p.id === id ? next : p)));

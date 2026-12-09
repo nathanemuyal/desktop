@@ -250,6 +250,11 @@ export function Warehouse({
       return null;
     }
   }, [project]);
+  // Millimetres per printer dot for QR, kept while an in-between size cannot
+  // be drawn so the size field stays on screen while the person is typing.
+  const qrMmPerDot = useRef(0);
+  if (firstSymbol?.format === "qrcode")
+    qrMmPerDot.current = firstSymbol.widthMm / firstSymbol.moduleDots;
   const singleRowRoll = view?.paper.medium === "roll" && view.paper.rows === 1;
   // An iframe's viewport uses whole CSS pixels. Round up so fractional mm sizes
   // cannot trigger a scrollbar that then steals space from the other axis.
@@ -446,16 +451,40 @@ export function Warehouse({
       offsetY: 0,
     });
   };
+  // The barcode format, barcode/QR size and text sizes kept with a size.
+  const currentSettings = () =>
+    JSON.parse(
+      JSON.stringify({
+        format: project.format,
+        symbolSize: project.symbolSize,
+        textSize: project.textSize ?? null,
+      }),
+    ) as Record<string, unknown>;
   const applySavedPaper = (id: string) => {
     const saved = printerPapers.find((p) => p.id === id);
     if (!saved) return;
     try {
-      patch({
+      const s = saved.settings as
+        | {
+            format?: WarehouseProject["format"];
+            symbolSize?: WarehouseProject["symbolSize"];
+            textSize?: WarehouseProject["textSize"] | null;
+          }
+        | undefined;
+      const next: Partial<WarehouseProject> = {
         paper: validPaper(saved.paper),
         start: 0,
         offsetX: 0,
         offsetY: 0,
-      });
+      };
+      if (s) {
+        if (s.format !== undefined) next.format = s.format;
+        if (s.symbolSize !== undefined) next.symbolSize = s.symbolSize;
+        if ("textSize" in s) next.textSize = s.textSize ?? undefined;
+        // Damaged or foreign settings must not break the project.
+        validateProject({ ...project, ...next });
+      }
+      patch(next);
     } catch (e) {
       setNotice(fail(e));
     }
@@ -467,10 +496,21 @@ export function Warehouse({
         tab: customTab,
         printer: paperPrinter,
         paper: validPaper(project.paper),
+        settings: currentSettings(),
       });
       reloadSavedPapers();
       setPaperName("");
       setCustomPaper(false);
+      setNotice("");
+    } catch (e) {
+      setNotice(fail(e));
+    }
+  };
+  const updatePaperSettings = () => {
+    if (!selectedSaved) return;
+    try {
+      updateCustomPaper(selectedSaved.id, { settings: currentSettings() });
+      reloadSavedPapers();
       setNotice("");
     } catch (e) {
       setNotice(fail(e));
@@ -1207,12 +1247,16 @@ export function Warehouse({
                     onChange={(e) => setPaperName(e.target.value)}
                   />
                 </label>
+                <p className="hm-hint">{t("paperSettingsNote")}</p>
                 <div className="wh-custom-paper-actions">
                   <button type="button" onClick={savePaper}>
                     {t("savePaper")}
                   </button>
                   {selectedSaved && (
                     <>
+                      <button type="button" onClick={updatePaperSettings}>
+                        {t("paperUpdateSettings")}
+                      </button>
                       <button type="button" onClick={renamePaper}>
                         {t("renamePaper")}
                       </button>
@@ -1323,8 +1367,88 @@ export function Warehouse({
                           }),
                         "mm",
                       )}
+                    {(project.format === "qrcode" ||
+                      (project.format === "auto" &&
+                        firstSymbol?.format === "qrcode")) &&
+                      qrMmPerDot.current > 0 &&
+                      num(
+                        "qrSizeMm",
+                        t("qrSize"),
+                        Math.round(
+                          (project.symbolSize.moduleDots ??
+                            firstSymbol?.moduleDots ??
+                            3) *
+                            qrMmPerDot.current *
+                            10,
+                        ) / 10,
+                        (mm) =>
+                          patch({
+                            symbolSize: {
+                              height: project.symbolSize!.height,
+                              moduleDots: Math.max(
+                                1,
+                                Math.round(mm / qrMmPerDot.current),
+                              ),
+                            },
+                          }),
+                        "mm",
+                      )}
                   </div>
                   <p className="hm-hint">{t("symbolSizeHelp")}</p>
+                </>
+              )}
+              {!retail && (
+                <>
+                  <h4>{t("textSize")}</h4>
+                  <div className="wh-fields">
+                    {(["title", "code"] as const).map((key) => {
+                      const value = project.textSize?.[key];
+                      const auto = (key === "title" ? 12 : 6) / (25.4 / 72);
+                      const set = (n: number | undefined) => {
+                        const next = { ...project.textSize };
+                        if (n === undefined) delete next[key];
+                        else next[key] = n;
+                        patch({
+                          textSize: Object.keys(next).length ? next : undefined,
+                        });
+                      };
+                      return (
+                        <div key={key} className="wh-text-size">
+                          <label style={{ display: "flex", alignItems: "center", gap: "0.5em" }}>
+                            <input
+                              style={{ width: "auto", flex: "none" }}
+                              type="checkbox"
+                              checked={value === undefined}
+                              onChange={(e) =>
+                                set(
+                                  e.target.checked
+                                    ? undefined
+                                    : Math.round(
+                                        Math.min(
+                                          auto,
+                                          (key === "title" ? 0.16 : 0.07) *
+                                            (project.paper.height / (25.4 / 72)),
+                                        ),
+                                      ),
+                                )
+                              }
+                            />{" "}
+                            {t(key === "title" ? "textTitleSize" : "textCodeSize")} ·{" "}
+                            {t("textAutoShort")}
+                          </label>
+                          {value !== undefined &&
+                            num(
+                              key === "title" ? "titlePt" : "codePt",
+                              t(key === "title" ? "textTitleSize" : "textCodeSize"),
+                              value,
+                              (n) => set(n),
+                              "pt",
+                            )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="hm-hint">{t("textSizeHelp")}</p>
                 </>
               )}
               {retail && <p className="hm-hint">{t("codeHelp")}</p>}

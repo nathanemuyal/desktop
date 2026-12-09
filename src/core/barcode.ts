@@ -49,9 +49,120 @@ function contrast(a: string, b: string) {
   const l = [lum(a), lum(b)].sort((x, y) => y - x);
   return (l[0] + 0.05) / (l[1] + 0.05);
 }
-export function encode(d: Design) {
+/** Width of one character in em, a little generous so text never spills. */
+export function glyph(ch: string) {
+  const c = ch.codePointAt(0)!;
+  if (c > 0xffff) return 1.1;
+  if (c >= 0x2e80 && c <= 0xffef && !(c >= 0xfb1d && c <= 0xfdff)) return 1.05;
+  if (".,:;'|!iljI ".includes(ch)) return 0.34;
+  if ("()[]{}-/\\\"ftr".includes(ch)) return 0.42;
+  if ("mwMW@%".includes(ch)) return 0.95;
+  if (/[A-Z0-9]/.test(ch)) return 0.7;
+  return 0.6;
+}
+export const textWidth = (text: string, size: number) =>
+  [...text].reduce((n, ch) => n + glyph(ch), 0) * size;
+/** Breaks text into lines no wider than max: at spaces first, inside a word only when it must. */
+export function wrapText(text: string, size: number, max: number) {
+  const lines: string[] = [];
+  for (const paragraph of text.split(/\r?\n/)) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const joined = line ? line + " " + word : word;
+      if (textWidth(joined, size) <= max) {
+        line = joined;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = "";
+      for (const ch of word) {
+        if (line && textWidth(line + ch, size) > max) {
+          lines.push(line);
+          line = "";
+        }
+        line += ch;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+/** The space a label offers its symbol, in millimetres. */
+export interface LabelBox {
+  widthMm: number;
+  heightMm: number;
+}
+/**
+ * A label with words only. The largest type that fits the label is chosen,
+ * and the words flow onto as many lines as that needs.
+ */
+function textSymbol(d: Design, box: LabelBox) {
+  const text = d.data.trim();
+  if (!text) throw Error("Enter the text for the label.");
+  const sideways = d.rotation === 90 || d.rotation === 270;
+  const mm = (v: number) => Math.floor((v * d.dpi) / 25.4);
+  const width = mm((sideways ? box.heightMm : box.widthMm) - 2);
+  const height = mm((sideways ? box.widthMm : box.heightMm) - 2);
+  if (width < 8 || height < 8) throw Error("The label is too small for text.");
+  const padX = Math.min(mm(d.quietX), width / 4),
+    padY = Math.min(mm(d.quietY), height / 4);
+  const room = { w: width - 2 * padX, h: height - 2 * padY };
+  const leading = 1.18;
+  const smallest = (4 * d.dpi) / 72;
+  let size = Math.min(room.h, (96 * d.dpi) / 72);
+  let lines = wrapText(text, size, room.w);
+  const fits = () =>
+    lines.length * size * leading <= room.h &&
+    lines.every((l) => textWidth(l, size) <= room.w);
+  while (!fits() && size > smallest) {
+    size = Math.max(smallest, size * 0.96);
+    lines = wrapText(text, size, room.w);
+  }
+  if (!fits())
+    throw Error(
+      "The text does not fit on the label. Shorten it or choose a larger label.",
+    );
+  const anchor = { left: "start", center: "middle", right: "end" }[d.textAlign];
+  const x = { left: padX, center: width / 2, right: width - padX }[d.textAlign];
+  const top = (height - lines.length * size * leading) / 2;
+  const body = lines
+    .map(
+      (l, i) =>
+        `<text x="${x}" y="${top + (i + 0.5) * size * leading}" dominant-baseline="central" text-anchor="${anchor}" fill="${d.foreground}" font-family="Arial,sans-serif" font-size="${size}">${xml(l)}</text>`,
+    )
+    .join("");
+  return { inner: body, width, height };
+}
+export function encode(
+  d: Design,
+  box: LabelBox = { widthMm: 60, heightMm: 30 },
+) {
   validateDesign(d);
   const type = catalog.find((t) => t.id === d.type)!;
+  if (d.type === "text") {
+    const t = textSymbol(d, box);
+    let { inner, width, height } = t;
+    if (d.rotation === 90) {
+      inner = `<g transform="translate(${height} 0) rotate(90)">${inner}</g>`;
+      [width, height] = [height, width];
+    } else if (d.rotation === 180)
+      inner = `<g transform="translate(${width} ${height}) rotate(180)">${inner}</g>`;
+    else if (d.rotation === 270) {
+      inner = `<g transform="translate(0 ${width}) rotate(-90)">${inner}</g>`;
+      [width, height] = [height, width];
+    }
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${(width * 25.4) / d.dpi}mm" height="${(height * 25.4) / d.dpi}mm" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${d.background}"/>${inner}</svg>`,
+      width,
+      height,
+      widthMm: (width * 25.4) / d.dpi,
+      heightMm: (height * 25.4) / d.dpi,
+      data: d.data.trim(),
+      actualModule: 0,
+      pixelsPerModule: 0,
+      warnings: [] as string[],
+    };
+  }
   const data = prepareData(d);
   let advanced: Record<string, string | number | boolean>;
   try {

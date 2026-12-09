@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Marks & Spencer 标签",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "使用分配给您的产品或出版物的号码；生成符号不会注册号码。",
   "Small retail labels": "小型零售标签",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "使用有效的 UPC-E 编号，包括数字系统位。编码器会检查支持的压缩模式。"
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "使用有效的 UPC-E 编号，包括数字系统位。编码器会检查支持的压缩模式。",
+  "Enter the text for the label.": "请输入标签文字。",
+  "The label is too small for text.": "标签太小，无法放置文字。",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "文字无法放入标签。请缩短文字或选择更大的标签。",
+  "Plain text labels": "纯文字标签",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "任意文字，最多 500 个字符。长文字会自动换行。",
+  "Text": "文字"
 }

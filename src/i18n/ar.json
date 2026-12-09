@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "ملصقات ماركس و سبنسر",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "استخدم الرقم المعين لمنتجك أو منشورك؛ إنشاء رمز لا يسجل رقمًا.",
   "Small retail labels": "ملصقات التجزئة الصغيرة",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "استخدم رقم UPC-E صالح، بما في ذلك رقم نظام الأرقام. يقوم المشفر بالتحقق من نمط الضغط المدعوم."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "استخدم رقم UPC-E صالح، بما في ذلك رقم نظام الأرقام. يقوم المشفر بالتحقق من نمط الضغط المدعوم.",
+  "Enter the text for the label.": "أدخل نص الملصق.",
+  "The label is too small for text.": "الملصق أصغر من أن يتسع للنص.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "النص لا يتسع في الملصق. اختصره أو اختر ملصقًا أكبر.",
+  "Plain text labels": "ملصقات نصية فقط",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "أي نص حتى 500 حرف. النص الطويل ينتقل تلقائيًا إلى أسطر إضافية.",
+  "Text": "نص"
 }

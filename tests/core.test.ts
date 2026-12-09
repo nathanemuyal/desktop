@@ -20,14 +20,14 @@ import {
 } from "../src/core/batch";
 import { wifi, vcard, gs1 } from "../src/core/assistants";
 
-test("108 format samples encode with finite physical dimensions", () => {
+test("109 format samples encode with finite physical dimensions", () => {
   for (const type of catalog) {
     const r = encode({ ...defaultDesign(), type: type.id, data: type.sample });
     assert.ok(r.widthMm > 0 && r.heightMm > 0, type.id);
     assert.match(r.svg, /<svg/);
     assert.ok(!r.svg.includes("NaN"), type.id);
   }
-  assert.equal(catalog.length, 108);
+  assert.equal(catalog.length, 109);
 });
 test("retail check digits are validated without losing leading zeros", () => {
   assert.equal(checkDigit("01234567890"), "5");
@@ -172,4 +172,35 @@ test("filenames are portable and cannot escape export folders", () => {
   assert.ok(!safeName("../CON").startsWith("."));
   assert.ok(!safeName("x/y\\z:thing").includes("/"));
   assert.equal(safeName("NUL"), "_NUL");
+});
+test("text-only labels fill the label and wrap onto as many lines as needed", () => {
+  const design = { ...defaultDesign(), type: "text", quietX: 2, quietY: 2 };
+  const box = { widthMm: 60, heightMm: 30 };
+  const size = (svg: string) =>
+    Number(/font-size="([\d.]+)"/.exec(svg)![1]);
+  const lines = (svg: string) => (svg.match(/<text /g) ?? []).length;
+  const short = encode({ ...design, data: "Shelf A" }, box);
+  const long = encode(
+    {
+      ...design,
+      data: "Fragile glassware, keep upright and away from moisture please",
+    },
+    box,
+  );
+  assert.equal(lines(short.svg), 1);
+  assert.ok(lines(long.svg) > 1);
+  assert.ok(size(long.svg) < size(short.svg));
+  assert.ok(short.widthMm <= 58 && short.heightMm <= 28);
+  assert.ok(!short.svg.includes("NaN"));
+  assert.throws(() => encode({ ...design, data: "   " }, box), /Enter the text/);
+  assert.throws(
+    () => encode({ ...design, data: "word ".repeat(100) }, { widthMm: 20, heightMm: 12 }),
+    /does not fit/,
+  );
+  // The sheet check in labelPages accepts the symbol at exactly the label size.
+  const pages = labelPages({
+    ...newProject(),
+    design: { ...design, data: "Shelf A" },
+  });
+  assert.equal(pages.length, 1);
 });

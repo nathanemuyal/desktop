@@ -82,6 +82,7 @@ import {
   rowsToCSV,
   labelPages,
   labelDocument,
+  labelBox,
 } from "../core/batch";
 import { wifi, vcard, gs1 } from "../core/assistants";
 import { batchZip, imageBytes } from "./export";
@@ -577,11 +578,14 @@ function App() {
   }, []);
   const result = useMemo(() => {
     try {
-      return { value: encode(project.design), error: "" };
+      return {
+        value: encode(project.design, labelBox(project.layout)),
+        error: "",
+      };
     } catch (e) {
       return { value: null, error: errorText(e) };
     }
-  }, [project.design]);
+  }, [project.design, project.layout.width, project.layout.height]);
   const [rowStatuses, setRowStatuses] = useState<string[]>([]),
     [validating, setValidating] = useState(false);
   useEffect(() => {
@@ -604,7 +608,11 @@ function App() {
         ),
       );
     };
-    worker.postMessage({ design: project.design, rows: project.rows });
+    worker.postMessage({
+      design: project.design,
+      rows: project.rows,
+      layout: project.layout,
+    });
     return () => worker.terminate();
   }, [project.design, project.rows, tab]);
   useEffect(() => {
@@ -714,7 +722,7 @@ function App() {
   const exportSingle = () =>
     step("export", async () => {
       if (format === "pdf") {
-        const v = encode(project.design);
+        const v = encode(project.design, labelBox(project.layout));
         const html = `<!doctype html><meta charset="utf-8"><style>@page{size:${v.widthMm}mm ${v.heightMm}mm;margin:0}body{margin:0}</style>${v.svg}`;
         const name = await window.desktop.print({
           html,
@@ -725,7 +733,11 @@ function App() {
         });
         if (name) notify(L("PDF saved", "PDF 已保存"));
       } else {
-        const bytes = await imageBytes(project.design, format);
+        const bytes = await imageBytes(
+          project.design,
+          format,
+          labelBox(project.layout),
+        );
         const name = await window.desktop.saveFile({
           name:
             safeName(project.design.name || project.design.data) + "." + format,
@@ -752,6 +764,7 @@ function App() {
           format,
           setProgress,
           abort.current.signal,
+          labelBox(project.layout),
         );
         const name = await window.desktop.saveFile({
           name: safeName(project.name) + ".zip",
@@ -1779,7 +1792,11 @@ function App() {
                       onClick={() =>
                         run(async () => {
                           await window.desktop.clipboardImage(
-                            await imageBytes(project.design, "png"),
+                            await imageBytes(
+                              project.design,
+                              "png",
+                              labelBox(project.layout),
+                            ),
                           );
                           notify(L("Image copied", "图片已复制"));
                         })
@@ -2483,7 +2500,7 @@ function App() {
                             return (
                               <div
                                 dangerouslySetInnerHTML={{
-                                  __html: encode(p.design).svg,
+                                  __html: encode(p.design, labelBox(p.layout)).svg,
                                 }}
                               />
                             );

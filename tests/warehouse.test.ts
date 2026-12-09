@@ -468,3 +468,32 @@ test("explicit module dots determine width without shrinking, including odd QR m
     }
   }
 });
+
+test("names wrap onto more lines and the name and code sizes can be set", () => {
+  const p = newWarehouse();
+  p.mode = "sku";
+  p.paper = { ...presets.a4, width: 60, height: 40 };
+  const item = {
+    id: "x",
+    code: "C00473",
+    name: "Hand cleaning gel with aloe vera large 4 litre bottle",
+    location: "",
+    copies: 1,
+  };
+  const titles = (svg: string) => [...svg.matchAll(/class="ink title"[^>]*font-size="([\d.]+)"/g)];
+  const auto = labelSymbol(item, p).svg;
+  assert.ok(titles(auto).length > 1, "long name uses several lines");
+  p.textSize = { title: 10, code: 6 };
+  const fixed = labelSymbol(item, p).svg;
+  const size = Number(titles(fixed)[0][1]);
+  assert.ok(Math.abs(size - (10 * 25.4) / 72) < 0.001);
+  assert.match(fixed, new RegExp(`class="ink code"[^>]*font-size="${((6 * 25.4) / 72)}`));
+  p.textSize = { title: 60 };
+  assert.throws(() => labelSymbol(item, p), /barcodeError/);
+  p.textSize = { title: 2 };
+  assert.throws(() => validateProject(p));
+  p.textSize = { title: 10 };
+  assert.deepEqual(validateProject(p).textSize, { title: 10 });
+  delete p.textSize;
+  assert.equal("textSize" in validateProject(p), false);
+});

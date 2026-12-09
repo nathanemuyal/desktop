@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "ป้ายของ Marks & Spencer",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "ใช้หมายเลขที่กำหนดให้กับสินค้า หรือสิ่งตีพิมพ์ของคุณ การสร้างสัญลักษณ์ไม่ได้ลงทะเบียนหมายเลข",
   "Small retail labels": "ป้ายร้านค้าปลีกขนาดเล็ก",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "ใช้หมายเลข UPC-E ที่ถูกต้อง รวมถึงตัวเลขระบบด้วย ตัวเข้ารหัสจะตรวจสอบรูปแบบการบีบอัดที่รองรับ"
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "ใช้หมายเลข UPC-E ที่ถูกต้อง รวมถึงตัวเลขระบบด้วย ตัวเข้ารหัสจะตรวจสอบรูปแบบการบีบอัดที่รองรับ",
+  "Enter the text for the label.": "ป้อนข้อความสำหรับป้ายกำกับ",
+  "The label is too small for text.": "ป้ายกำกับเล็กเกินไปสำหรับข้อความ",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "ข้อความไม่พอดีกับป้ายกำกับ ย่อข้อความหรือเลือกป้ายที่ใหญ่ขึ้น",
+  "Plain text labels": "ป้ายกำกับข้อความล้วน",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "ข้อความใดก็ได้ไม่เกิน 500 ตัวอักษร ข้อความยาวจะขึ้นบรรทัดใหม่โดยอัตโนมัติ",
+  "Text": "ข้อความ"
 }

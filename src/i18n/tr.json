@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Marks & Spencer etiketleri",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "Ürününüz veya yayınız için atanmış numarayı kullanın; bir sembol oluşturmak numara kaydetmez.",
   "Small retail labels": "Küçük perakende etiketleri",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Geçerli bir UPC-E numarası kullanın, sayı sistemi rakamı dahil. Kodlayıcı desteklenen sıkıştırma desenini kontrol eder."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Geçerli bir UPC-E numarası kullanın, sayı sistemi rakamı dahil. Kodlayıcı desteklenen sıkıştırma desenini kontrol eder.",
+  "Enter the text for the label.": "Etiket için metni girin.",
+  "The label is too small for text.": "Etiket metin için çok küçük.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "Metin etikete sığmıyor. Kısaltın veya daha büyük bir etiket seçin.",
+  "Plain text labels": "Yalnızca metin etiketleri",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "En fazla 500 karakterlik herhangi bir metin. Uzun metin kendiliğinden yeni satırlara geçer.",
+  "Text": "Metin"
 }
