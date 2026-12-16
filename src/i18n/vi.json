@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Nhãn Marks & Spencer",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "Sử dụng số được gán cho sản phẩm hoặc ấn phẩm của bạn; việc tạo một ký hiệu không đăng ký số.",
   "Small retail labels": "Nhãn bán lẻ nhỏ",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Sử dụng số UPC-E hợp lệ, bao gồm cả chữ số hệ thống. Bộ mã hóa sẽ kiểm tra mẫu nén được hỗ trợ."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Sử dụng số UPC-E hợp lệ, bao gồm cả chữ số hệ thống. Bộ mã hóa sẽ kiểm tra mẫu nén được hỗ trợ.",
+  "Enter the text for the label.": "Nhập văn bản cho nhãn.",
+  "The label is too small for text.": "Nhãn quá nhỏ để chứa văn bản.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "Văn bản không vừa với nhãn. Hãy rút gọn hoặc chọn nhãn lớn hơn.",
+  "Plain text labels": "Nhãn chỉ có văn bản",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "Văn bản bất kỳ, tối đa 500 ký tự. Văn bản dài tự xuống thêm dòng.",
+  "Text": "Văn bản"
 }

@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Marks & Spencer 라벨",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "제품이나 출판물에 할당된 번호를 사용하세요; 기호를 생성한다고 번호가 등록되는 것은 아닙니다.",
   "Small retail labels": "소규모 소매 라벨",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "유효한 UPC-E 번호를 사용하세요. 숫자 시스템 자리도 포함합니다. 인코더가 지원되는 압축 패턴을 확인합니다."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "유효한 UPC-E 번호를 사용하세요. 숫자 시스템 자리도 포함합니다. 인코더가 지원되는 압축 패턴을 확인합니다.",
+  "Enter the text for the label.": "라벨에 넣을 텍스트를 입력하세요.",
+  "The label is too small for text.": "라벨이 너무 작아 텍스트를 넣을 수 없습니다.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "텍스트가 라벨에 맞지 않습니다. 줄이거나 더 큰 라벨을 선택하세요.",
+  "Plain text labels": "텍스트 전용 라벨",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "최대 500자의 아무 텍스트. 긴 텍스트는 자동으로 여러 줄로 나뉩니다.",
+  "Text": "텍스트"
 }

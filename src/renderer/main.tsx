@@ -57,12 +57,22 @@ import {
   rowFrom,
   safeName,
   validateProject,
+  validateLayout,
   type Project,
   type Design,
   type Row,
   type LabelLayout,
   type ExportFormat,
 } from "../core/model";
+import {
+  customPapersFor,
+  saveCustomPaper,
+  updateCustomPaper,
+  removeCustomPaper,
+  restoreCustomPapers,
+  CustomPaperError,
+  type CustomPaper,
+} from "../core/customPapers";
 import { encode } from "../core/barcode";
 import {
   parseTable,
@@ -72,6 +82,7 @@ import {
   rowsToCSV,
   labelPages,
   labelDocument,
+  labelBox,
 } from "../core/batch";
 import { wifi, vcard, gs1 } from "../core/assistants";
 import { batchZip, imageBytes } from "./export";
@@ -293,6 +304,60 @@ function App() {
     change((p) => ({ ...p, design: { ...p.design, ...patch } }));
   const layout = (patch: Partial<LabelLayout>) =>
     change((p) => ({ ...p, layout: { ...p.layout, ...patch } }));
+  // The layout picker shows the last choice (a built-in preset, or a size the
+  // person saved by name) until a field is edited by hand.
+  const [layoutChoice, setLayoutChoice] = useState("");
+  const [savedLayouts, setSavedLayouts] = useState<CustomPaper<LabelLayout>[]>(
+    () => customPapersFor<LabelLayout>("labels"),
+  );
+  const [layoutName, setLayoutName] = useState("");
+  const savedLayoutKey = (p: CustomPaper<LabelLayout>) => `saved:${p.id}`;
+  const selectedSavedLayout = savedLayouts.find(
+    (p) => savedLayoutKey(p) === layoutChoice,
+  );
+  const reloadSavedLayouts = () =>
+    setSavedLayouts(customPapersFor<LabelLayout>("labels"));
+  const withSavedLayouts = (fn: () => void) =>
+    run(() => {
+      try {
+        fn();
+      } catch (e) {
+        throw e instanceof CustomPaperError
+          ? Error(homeText(language, e.key))
+          : e;
+      }
+    });
+  const applySavedLayout = (p: CustomPaper<LabelLayout>) =>
+    withSavedLayouts(() => {
+      layout(validateLayout({ ...p.paper, start: 0 }));
+      setPage(0);
+      setLayoutChoice(savedLayoutKey(p));
+    });
+  const saveLayout = () =>
+    withSavedLayouts(() => {
+      const saved = saveCustomPaper<LabelLayout>({
+        name: layoutName,
+        tab: "labels",
+        paper: { ...validateLayout(project.layout), start: 0 },
+      });
+      reloadSavedLayouts();
+      setLayoutName("");
+      setLayoutChoice(savedLayoutKey(saved));
+    });
+  const renameLayout = () =>
+    withSavedLayouts(() => {
+      if (!selectedSavedLayout) return;
+      updateCustomPaper(selectedSavedLayout.id, { name: layoutName });
+      reloadSavedLayouts();
+      setLayoutName("");
+    });
+  const deleteLayout = () =>
+    withSavedLayouts(() => {
+      if (!selectedSavedLayout) return;
+      removeCustomPaper(selectedSavedLayout.id);
+      reloadSavedLayouts();
+      setLayoutChoice("");
+    });
   const undoAction = () => {
     const p = undo.current.pop();
     if (p) {
@@ -513,11 +578,14 @@ function App() {
   }, []);
   const result = useMemo(() => {
     try {
-      return { value: encode(project.design), error: "" };
+      return {
+        value: encode(project.design, labelBox(project.layout)),
+        error: "",
+      };
     } catch (e) {
       return { value: null, error: errorText(e) };
     }
-  }, [project.design]);
+  }, [project.design, project.layout.width, project.layout.height]);
   const [rowStatuses, setRowStatuses] = useState<string[]>([]),
     [validating, setValidating] = useState(false);
   useEffect(() => {
@@ -540,7 +608,11 @@ function App() {
         ),
       );
     };
-    worker.postMessage({ design: project.design, rows: project.rows });
+    worker.postMessage({
+      design: project.design,
+      rows: project.rows,
+      layout: project.layout,
+    });
     return () => worker.terminate();
   }, [project.design, project.rows, tab]);
   useEffect(() => {
@@ -650,7 +722,7 @@ function App() {
   const exportSingle = () =>
     step("export", async () => {
       if (format === "pdf") {
-        const v = encode(project.design);
+        const v = encode(project.design, labelBox(project.layout));
         const html = `<!doctype html><meta charset="utf-8"><style>@page{size:${v.widthMm}mm ${v.heightMm}mm;margin:0}body{margin:0}</style>${v.svg}`;
         const name = await window.desktop.print({
           html,
@@ -661,7 +733,11 @@ function App() {
         });
         if (name) notify(L("PDF saved", "PDF 已保存"));
       } else {
-        const bytes = await imageBytes(project.design, format);
+        const bytes = await imageBytes(
+          project.design,
+          format,
+          labelBox(project.layout),
+        );
         const name = await window.desktop.saveFile({
           name:
             safeName(project.design.name || project.design.data) + "." + format,
@@ -688,6 +764,7 @@ function App() {
           format,
           setProgress,
           abort.current.signal,
+          labelBox(project.layout),
         );
         const name = await window.desktop.saveFile({
           name: safeName(project.name) + ".zip",
@@ -865,6 +942,7 @@ function App() {
         onChange={(e) => {
           layout({ [key]: Number(e.target.value) });
           setPage(0);
+          setLayoutChoice("");
         }}
       />
     </label>
@@ -1714,7 +1792,11 @@ function App() {
                       onClick={() =>
                         run(async () => {
                           await window.desktop.clipboardImage(
-                            await imageBytes(project.design, "png"),
+                            await imageBytes(
+                              project.design,
+                              "png",
+                              labelBox(project.layout),
+                            ),
                           );
                           notify(L("Image copied", "图片已复制"));
                         })
@@ -2159,13 +2241,20 @@ function App() {
                   <span>{L("Start with a layout", "使用预设布局")}</span>
                   <select
                     aria-label={L("Label preset")}
-                    defaultValue=""
+                    data-testid="labels-layout"
+                    value={layoutChoice}
                     onChange={(e) => {
-                      if (e.target.value) {
-                        const { name, ...l } = presets[Number(e.target.value)];
+                      const value = e.target.value;
+                      const saved = savedLayouts.find(
+                        (p) => savedLayoutKey(p) === value,
+                      );
+                      if (saved) applySavedLayout(saved);
+                      else if (value) {
+                        const { name, ...l } = presets[Number(value)];
                         layout(l);
                         setPage(0);
-                      }
+                        setLayoutChoice(value);
+                      } else setLayoutChoice("");
                     }}
                   >
                     <option value="">{L("Custom layout", "自定义布局")}</option>
@@ -2174,6 +2263,15 @@ function App() {
                         {L(p.name)}
                       </option>
                     ))}
+                    {savedLayouts.length > 0 && (
+                      <optgroup label={homeText(language, "myPapers")}>
+                        {savedLayouts.map((p) => (
+                          <option value={savedLayoutKey(p)} key={p.id}>
+                            {p.name} · {p.paper.width} × {p.paper.height} mm
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </label>
                 <div className="subheading">{L("Paper · mm", "纸张 · mm")}</div>
@@ -2202,6 +2300,44 @@ function App() {
                   )}
                   {layoutField(L("Horizontal gap", "水平间距"), "gapX")}
                   {layoutField(L("Vertical gap", "垂直间距"), "gapY")}
+                </div>
+                <label className="field">
+                  <span>{homeText(language, "paperName")}</span>
+                  <input
+                    type="text"
+                    data-testid="labels-layout-name"
+                    maxLength={60}
+                    value={layoutName}
+                    placeholder={selectedSavedLayout?.name}
+                    onChange={(e) => setLayoutName(e.target.value)}
+                  />
+                </label>
+                <div className="button-row layout-actions">
+                  <button
+                    className="secondary"
+                    type="button"
+                    onClick={saveLayout}
+                  >
+                    {homeText(language, "savePaper")}
+                  </button>
+                  {selectedSavedLayout && (
+                    <>
+                      <button
+                        className="secondary"
+                        type="button"
+                        onClick={renameLayout}
+                      >
+                        {homeText(language, "renamePaper")}
+                      </button>
+                      <button
+                        className="secondary"
+                        type="button"
+                        onClick={deleteLayout}
+                      >
+                        {homeText(language, "deletePaper")}
+                      </button>
+                    </>
+                  )}
                 </div>
                 <label className="field">
                   <span>{L("Skip used labels", "跳过已使用的标签")}</span>
@@ -2364,7 +2500,7 @@ function App() {
                             return (
                               <div
                                 dangerouslySetInnerHTML={{
-                                  __html: encode(p.design).svg,
+                                  __html: encode(p.design, labelBox(p.layout)).svg,
                                 }}
                               />
                             );
@@ -3139,4 +3275,8 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+// The saved paper sizes are read by the first render, so bring them back from
+// their file copy before it. This never rejects and does nothing on the web.
+restoreCustomPapers().finally(() =>
+  createRoot(document.getElementById("root")!).render(<App />),
+);

@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "মার্কস অ্যান্ড স্পেন্সার লেবেল।",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "আপনার পণ্য বা প্রকাশনার জন্য নির্ধারিত নম্বরটি ব্যবহার করুন; একটি প্রতীক তৈরি করলে নম্বর নিবন্ধিত হয় না।",
   "Small retail labels": "ছোট খুচরা লেবেল।",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "একটি বৈধ UPC-E নম্বর ব্যবহার করুন, নম্বর-সিস্টেম সংখ্যা সহ। এনকোডার সমর্থিত কমপ্রেশন প্যাটার্নটি চেক করে।"
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "একটি বৈধ UPC-E নম্বর ব্যবহার করুন, নম্বর-সিস্টেম সংখ্যা সহ। এনকোডার সমর্থিত কমপ্রেশন প্যাটার্নটি চেক করে।",
+  "Enter the text for the label.": "লেবেলের লেখা দিন।",
+  "The label is too small for text.": "লেবেলটি লেখার জন্য খুব ছোট।",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "লেখাটি লেবেলে ধরছে না। ছোট করুন বা বড় লেবেল বেছে নিন।",
+  "Plain text labels": "শুধু লেখার লেবেল",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "যেকোনো লেখা, সর্বোচ্চ ৫০০ অক্ষর। লম্বা লেখা নিজে থেকেই একাধিক লাইনে ভাগ হয়।",
+  "Text": "লেখা"
 }

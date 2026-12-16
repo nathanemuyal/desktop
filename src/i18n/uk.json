@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Етикетки Marks & Spencer",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "Використовуйте номер, призначений вашому продукту або виданню; створення символу не реєструє номер.",
   "Small retail labels": "Невеликі роздрібні етикетки",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Використовуйте дійсний номер UPC-E, включаючи цифру системи номерів. Енкодер перевіряє підтримуваний шаблон стиснення."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Використовуйте дійсний номер UPC-E, включаючи цифру системи номерів. Енкодер перевіряє підтримуваний шаблон стиснення.",
+  "Enter the text for the label.": "Введіть текст для етикетки.",
+  "The label is too small for text.": "Етикетка надто мала для тексту.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "Текст не вміщується на етикетці. Скоротіть його або виберіть більшу етикетку.",
+  "Plain text labels": "Етикетки лише з текстом",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "Будь-який текст до 500 символів. Довгий текст сам переноситься на нові рядки.",
+  "Text": "Текст"
 }

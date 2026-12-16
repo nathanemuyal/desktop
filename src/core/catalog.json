@@ -1,5 +1,22 @@
 [
   {
+    "id": "text",
+    "slug": "text-only",
+    "name": "Text only",
+    "usage": "Plain text labels",
+    "description": "A label with words and no barcode. The type is as large as the label allows and runs onto as many lines as it needs.",
+    "sample": "Fragile - handle with care",
+    "hint": "Any text, up to 500 characters. Long text wraps onto more lines by itself.",
+    "maxLength": 500,
+    "digits": 0,
+    "twoDimensional": false,
+    "category": "Text",
+    "showTextOption": false,
+    "adjustableHeight": false,
+    "options": {},
+    "keywords": "text words plain sign"
+  },
+  {
     "id": "code128",
     "slug": "code-128",
     "name": "Code 128",

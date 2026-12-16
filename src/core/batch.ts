@@ -128,6 +128,10 @@ export const rowsToCSV = (rows: Row[]) =>
     })),
     { escapeFormulae: true },
   );
+export const labelBox = (l: { width: number; height: number }) => ({
+  widthMm: l.width,
+  heightMm: l.height,
+});
 export function labelPages(p: Project) {
   const l = validateLayout(p.layout);
   const rows = p.rows.length ? p.rows : [rowFrom(p.design.data, p.design.name)];
@@ -144,14 +148,17 @@ export function labelPages(p: Project) {
       row.quantity > 10000
     )
       throw Error("Copies must be an integer from 1 to 10,000.");
-    const symbol = encode({
-      ...p.design,
-      data: row.data,
-      name: row.name,
-      type: row.type || p.design.type,
-      captionAbove: row.captionAbove || p.design.captionAbove,
-      captionBelow: row.captionBelow || p.design.captionBelow,
-    });
+    const symbol = encode(
+      {
+        ...p.design,
+        data: row.data,
+        name: row.name,
+        type: row.type || p.design.type,
+        captionAbove: row.captionAbove || p.design.captionAbove,
+        captionBelow: row.captionBelow || p.design.captionBelow,
+      },
+      labelBox(l),
+    );
     if (symbol.widthMm > l.width - 2 || symbol.heightMm > l.height - 2)
       throw Error(
         `“${row.name || row.data.slice(0, 30)}” is larger than the label at its actual size. Reduce module width or height, or choose a larger label.`,

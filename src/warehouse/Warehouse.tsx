@@ -13,12 +13,21 @@ import {
   normalizePaper,
   paperMargins,
   setOppositeMargin,
+  validPaper,
   STORE,
   WarehouseError,
   type WarehouseProject,
   type Paper,
   type Item,
 } from "./core";
+import {
+  customPapersFor,
+  saveCustomPaper,
+  updateCustomPaper,
+  removeCustomPaper,
+  CustomPaperError,
+  type CustomPaper,
+} from "../core/customPapers";
 import { RETAIL_STORE, printableItems } from "../retail/model";
 import { retailText, type RetailKey } from "../retail/i18n";
 import { RetailEditor, retailSample } from "../retail/RetailEditor";
@@ -89,6 +98,7 @@ export function Warehouse({
   const [page, setPage] = useState(0),
     [listPage, setListPage] = useState(0),
     [notice, setNotice] = useState(""),
+    [clearAsk, setClearAsk] = useState(false),
     [busy, setBusy] = useState(false),
     [stored, setStored] = useState(false);
   const [sequence, setSequence] = useState({
@@ -142,6 +152,22 @@ export function Warehouse({
   }, [editorWidth]);
   const paperSettings = useRef<HTMLDetailsElement>(null);
   useEffect(() => setCustomPaper(false), [project.paper]);
+  // Sizes people named and kept. The list is per tab, and the selector shows
+  // only those saved for the current printer family.
+  const customTab = retail ? "retail" : "warehouse";
+  const paperPrinter = project.printer === "office" ? "office" : "roll";
+  const [savedPapers, setSavedPapers] = useState<CustomPaper<Paper>[]>(() =>
+    customPapersFor<Paper>(customTab),
+  );
+  const reloadSavedPapers = () =>
+    setSavedPapers(customPapersFor<Paper>(customTab));
+  const [paperName, setPaperName] = useState("");
+  const printerPapers = savedPapers.filter((p) => p.printer === paperPrinter);
+  const samePaper = (a: Paper, b: Paper) =>
+    (Object.keys(presets.a4) as (keyof Paper)[]).every((k) => a[k] === b[k]);
+  const selectedSaved = customPaper
+    ? undefined
+    : printerPapers.find((p) => samePaper(p.paper, project.paper));
   const frame = useRef<HTMLIFrameElement>(null),
     surface = useRef<HTMLDivElement>(null),
     backup = useRef<HTMLInputElement>(null),
@@ -168,7 +194,7 @@ export function Warehouse({
   }, [screenScale]);
   const fail = (e: unknown) => {
     const key =
-      e instanceof WarehouseError
+      e instanceof WarehouseError || e instanceof CustomPaperError
         ? e.key
         : e instanceof Error
           ? Object.keys({
@@ -225,6 +251,11 @@ export function Warehouse({
       return null;
     }
   }, [project]);
+  // Millimetres per printer dot for QR, kept while an in-between size cannot
+  // be drawn so the size field stays on screen while the person is typing.
+  const qrMmPerDot = useRef(0);
+  if (firstSymbol?.format === "qrcode")
+    qrMmPerDot.current = firstSymbol.widthMm / firstSymbol.moduleDots;
   const singleRowRoll = view?.paper.medium === "roll" && view.paper.rows === 1;
   // An iframe's viewport uses whole CSS pixels. Round up so fractional mm sizes
   // cannot trigger a scrollbar that then steals space from the other axis.
@@ -420,6 +451,92 @@ export function Warehouse({
       offsetX: 0,
       offsetY: 0,
     });
+  };
+  // The barcode format, barcode/QR size and text sizes kept with a size.
+  const currentSettings = () =>
+    JSON.parse(
+      JSON.stringify({
+        format: project.format,
+        symbolSize: project.symbolSize,
+        textSize: project.textSize ?? null,
+      }),
+    ) as Record<string, unknown>;
+  const applySavedPaper = (id: string) => {
+    const saved = printerPapers.find((p) => p.id === id);
+    if (!saved) return;
+    try {
+      const s = saved.settings as
+        | {
+            format?: WarehouseProject["format"];
+            symbolSize?: WarehouseProject["symbolSize"];
+            textSize?: WarehouseProject["textSize"] | null;
+          }
+        | undefined;
+      const next: Partial<WarehouseProject> = {
+        paper: validPaper(saved.paper),
+        start: 0,
+        offsetX: 0,
+        offsetY: 0,
+      };
+      if (s) {
+        if (s.format !== undefined) next.format = s.format;
+        if (s.symbolSize !== undefined) next.symbolSize = s.symbolSize;
+        if ("textSize" in s) next.textSize = s.textSize ?? undefined;
+        // Damaged or foreign settings must not break the project.
+        validateProject({ ...project, ...next });
+      }
+      patch(next);
+    } catch (e) {
+      setNotice(fail(e));
+    }
+  };
+  const savePaper = () => {
+    try {
+      saveCustomPaper<Paper>({
+        name: paperName,
+        tab: customTab,
+        printer: paperPrinter,
+        paper: validPaper(project.paper),
+        settings: currentSettings(),
+      });
+      reloadSavedPapers();
+      setPaperName("");
+      setCustomPaper(false);
+      setNotice("");
+    } catch (e) {
+      setNotice(fail(e));
+    }
+  };
+  const updatePaperSettings = () => {
+    if (!selectedSaved) return;
+    try {
+      updateCustomPaper(selectedSaved.id, { settings: currentSettings() });
+      reloadSavedPapers();
+      setNotice("");
+    } catch (e) {
+      setNotice(fail(e));
+    }
+  };
+  const renamePaper = () => {
+    if (!selectedSaved) return;
+    try {
+      updateCustomPaper(selectedSaved.id, { name: paperName });
+      reloadSavedPapers();
+      setPaperName("");
+      setNotice("");
+    } catch (e) {
+      setNotice(fail(e));
+    }
+  };
+  const deletePaper = () => {
+    if (!selectedSaved) return;
+    try {
+      removeCustomPaper(selectedSaved.id);
+      reloadSavedPapers();
+      setNotice("");
+    } catch (e) {
+      setNotice(fail(e));
+    }
   };
   const num = (
     key: string,
@@ -1005,7 +1122,8 @@ export function Warehouse({
                         ([_, p]) =>
                           JSON.stringify(normalizePaper(p)) ===
                           JSON.stringify(normalizePaper(project.paper)),
-                      )?.[0] || "custom"
+                      )?.[0] ||
+                      (selectedSaved ? `saved:${selectedSaved.id}` : "custom")
                 }
                 onChange={(e) => {
                   setCustomPaper(e.target.value === "custom");
@@ -1018,9 +1136,20 @@ export function Warehouse({
                       offsetX: 0,
                       offsetY: 0,
                     });
+                  else if (e.target.value.startsWith("saved:"))
+                    applySavedPaper(e.target.value.slice("saved:".length));
                 }}
               >
                 <option value="custom">{t("custom")}</option>
+                {printerPapers.length > 0 && (
+                  <optgroup label={t("myPapers")}>
+                    {printerPapers.map((p) => (
+                      <option key={p.id} value={`saved:${p.id}`}>
+                        {p.name} · {p.paper.width} × {p.paper.height} mm
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
                 {(project.printer === "office"
                   ? ["a4", "letter"]
                   : ["roll-1", "roll-2", "roll-3", "roll-102x152"]
@@ -1104,6 +1233,41 @@ export function Warehouse({
                 </label>
               </div>
               <p className="hm-hint">{t("marginHelp")}</p>
+              <div
+                className="wh-custom-papers"
+                data-testid="warehouse-custom-papers"
+              >
+                <label>
+                  {t("paperName")}
+                  <input
+                    type="text"
+                    data-testid="warehouse-paper-name"
+                    maxLength={60}
+                    value={paperName}
+                    placeholder={selectedSaved?.name}
+                    onChange={(e) => setPaperName(e.target.value)}
+                  />
+                </label>
+                <p className="hm-hint">{t("paperSettingsNote")}</p>
+                <div className="wh-custom-paper-actions">
+                  <button type="button" onClick={savePaper}>
+                    {t("savePaper")}
+                  </button>
+                  {selectedSaved && (
+                    <>
+                      <button type="button" onClick={updatePaperSettings}>
+                        {t("paperUpdateSettings")}
+                      </button>
+                      <button type="button" onClick={renamePaper}>
+                        {t("renamePaper")}
+                      </button>
+                      <button type="button" onClick={deletePaper}>
+                        {t("deletePaper")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
             </details>
             <p className="hm-hint">
               {t(project.paper.medium === "roll" ? "rollNote" : "layoutNote")}
@@ -1204,8 +1368,88 @@ export function Warehouse({
                           }),
                         "mm",
                       )}
+                    {(project.format === "qrcode" ||
+                      (project.format === "auto" &&
+                        firstSymbol?.format === "qrcode")) &&
+                      qrMmPerDot.current > 0 &&
+                      num(
+                        "qrSizeMm",
+                        t("qrSize"),
+                        Math.round(
+                          (project.symbolSize.moduleDots ??
+                            firstSymbol?.moduleDots ??
+                            3) *
+                            qrMmPerDot.current *
+                            10,
+                        ) / 10,
+                        (mm) =>
+                          patch({
+                            symbolSize: {
+                              height: project.symbolSize!.height,
+                              moduleDots: Math.max(
+                                1,
+                                Math.round(mm / qrMmPerDot.current),
+                              ),
+                            },
+                          }),
+                        "mm",
+                      )}
                   </div>
                   <p className="hm-hint">{t("symbolSizeHelp")}</p>
+                </>
+              )}
+              {!retail && (
+                <>
+                  <h4>{t("textSize")}</h4>
+                  <div className="wh-fields">
+                    {(["title", "code"] as const).map((key) => {
+                      const value = project.textSize?.[key];
+                      const auto = (key === "title" ? 12 : 6) / (25.4 / 72);
+                      const set = (n: number | undefined) => {
+                        const next = { ...project.textSize };
+                        if (n === undefined) delete next[key];
+                        else next[key] = n;
+                        patch({
+                          textSize: Object.keys(next).length ? next : undefined,
+                        });
+                      };
+                      return (
+                        <div key={key} className="wh-text-size">
+                          <label style={{ display: "flex", alignItems: "center", gap: "0.5em" }}>
+                            <input
+                              style={{ width: "auto", flex: "none" }}
+                              type="checkbox"
+                              checked={value === undefined}
+                              onChange={(e) =>
+                                set(
+                                  e.target.checked
+                                    ? undefined
+                                    : Math.round(
+                                        Math.min(
+                                          auto,
+                                          (key === "title" ? 0.16 : 0.07) *
+                                            (project.paper.height / (25.4 / 72)),
+                                        ),
+                                      ),
+                                )
+                              }
+                            />{" "}
+                            {t(key === "title" ? "textTitleSize" : "textCodeSize")} ·{" "}
+                            {t("textAutoShort")}
+                          </label>
+                          {value !== undefined &&
+                            num(
+                              key === "title" ? "titlePt" : "codePt",
+                              t(key === "title" ? "textTitleSize" : "textCodeSize"),
+                              value,
+                              (n) => set(n),
+                              "pt",
+                            )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="hm-hint">{t("textSizeHelp")}</p>
                 </>
               )}
               {retail && <p className="hm-hint">{t("codeHelp")}</p>}
@@ -1546,6 +1790,32 @@ export function Warehouse({
                 >
                   {t("addRow")}
                 </button>
+                {!clearAsk ? (
+                  <button
+                    disabled={!rows.length && !csv && !table.length}
+                    onClick={() => setClearAsk(true)}
+                  >
+                    {t("clearTable")}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="hm-primary"
+                      onClick={() => {
+                        updateItems([]);
+                        setCsv("");
+                        setTable([]);
+                        setListPage(0);
+                        setClearAsk(false);
+                      }}
+                    >
+                      {t("clearTableConfirm")}
+                    </button>
+                    <button onClick={() => setClearAsk(false)}>
+                      {t("clearTableCancel")}
+                    </button>
+                  </>
+                )}
                 {rows.length > 20 && (
                   <>
                     <button

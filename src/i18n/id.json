@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Label Marks & Spencer",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "Gunakan nomor yang diberikan untuk produk atau publikasi Anda; membuat simbol tidak mendaftarkan nomor.",
   "Small retail labels": "Label ritel kecil",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Gunakan nomor UPC-E yang valid, termasuk digit sistem nomor. Encoder akan memeriksa pola kompresi yang didukung."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Gunakan nomor UPC-E yang valid, termasuk digit sistem nomor. Encoder akan memeriksa pola kompresi yang didukung.",
+  "Enter the text for the label.": "Masukkan teks untuk label.",
+  "The label is too small for text.": "Label terlalu kecil untuk teks.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "Teks tidak muat di label. Persingkat atau pilih label yang lebih besar.",
+  "Plain text labels": "Label teks saja",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "Teks apa saja, hingga 500 karakter. Teks panjang otomatis dipecah ke beberapa baris.",
+  "Text": "Teks"
 }

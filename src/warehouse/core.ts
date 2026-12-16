@@ -1,6 +1,7 @@
 import { rollPreview } from "./rollPreview";
 import Papa from "papaparse";
 import { xml } from "../core/model";
+import { textWidth, wrapText } from "../core/barcode";
 import { bad, dotsPerMm, WarehouseError } from "./errors";
 export { dotsPerMm, WarehouseError } from "./errors";
 import { fitCode } from "./symbols";
@@ -46,6 +47,9 @@ export type WarehouseProject = {
   format: "auto" | "code128" | "qrcode" | "ean13" | "ean8" | "upca" | "none";
   // width is accepted only for older local projects/backups; new edits use dots.
   symbolSize: { moduleDots?: number; width?: number; height: number } | null;
+  // Type sizes in points for the name and the code line. Missing = automatic:
+  // the largest size that fits, with long names flowing onto more lines.
+  textSize?: { title?: number; code?: number };
   dpi: number;
   offsetX: number;
   offsetY: number;
@@ -305,6 +309,12 @@ export function validateProject(p: WarehouseProject): WarehouseProject {
       !number(symbolSize.height, 1, 600))
   )
     bad("symbolSizeError");
+  const ts = p.textSize ?? {};
+  if (
+    (ts.title !== undefined && !number(ts.title, 3, 120)) ||
+    (ts.code !== undefined && !number(ts.code, 3, 120))
+  )
+    bad("paperError");
   if (
     !number(p.offsetX, -600, 600) ||
     !number(p.offsetY, -600, 600) ||
@@ -359,6 +369,14 @@ export function validateProject(p: WarehouseProject): WarehouseProject {
         : { width: symbolSize.width }),
       height: symbolSize.height,
     },
+    ...(ts.title !== undefined || ts.code !== undefined
+      ? {
+          textSize: {
+            ...(ts.title !== undefined ? { title: ts.title } : {}),
+            ...(ts.code !== undefined ? { code: ts.code } : {}),
+          },
+        }
+      : {}),
     dpi: p.dpi,
     offsetX: p.offsetX,
     offsetY: p.offsetY,
@@ -450,6 +468,7 @@ export function labelSymbol(item: Item, p: WarehouseProject) {
     p.dpi,
     p.printer,
     p.symbolSize,
+    p.textSize,
     p.retail,
     item.retail,
   ]);
@@ -475,15 +494,41 @@ export function labelSymbol(item: Item, p: WarehouseProject) {
     w = labelWidth - 2 * pad,
     h = labelHeight - 2 * pad;
   const title = item.name || item.code;
-  const font = Math.min(
-    Math.max(3.5, Math.min(12, labelHeight * 0.16)),
-    Math.max(2.2, (w / Math.max([...title].length, 1)) * 1.3),
-  );
-  const footerFont = Math.max(2.5, Math.min(6, labelHeight * 0.07)),
+  const PT = 25.4 / 72;
+  // Bold code text: when automatic, shrink a long code to fit one line.
+  const footerFont = p.textSize?.code
+      ? p.textSize.code * PT
+      : Math.max(
+          2.2,
+          Math.min(
+            6,
+            labelHeight * 0.07,
+            w / (Math.max(textWidth(item.code, 1), 1) * 1.15),
+          ),
+        ),
     footerLine = footerFont * 1.36,
-    titleHeight = Math.max(4, font * 1.3),
     footerHeight =
       (item.name ? footerLine : 0) + (item.location ? footerLine : 0);
+  const lineStep = (f: number) => f * 1.15;
+  const heightOf = (n: number, f: number) =>
+    Math.max(4, f * 1.3 + (n - 1) * lineStep(f));
+  // A fixed size is kept exactly; automatic takes the largest size whose
+  // wrapped lines fit in at most half of the room left above the footer.
+  let font: number;
+  let lines: string[];
+  if (p.textSize?.title) {
+    font = p.textSize.title * PT;
+    lines = wrapText(title, font, w);
+  } else {
+    font = Math.max(3.5, Math.min(12, labelHeight * 0.16));
+    const room = (h - footerHeight - 0.8) / 2;
+    lines = wrapText(title, font, w);
+    while (heightOf(lines.length, font) > room && font > 2.2) {
+      font = Math.max(2.2, font * 0.94);
+      lines = wrapText(title, font, w);
+    }
+  }
+  const titleHeight = heightOf(lines.length, font);
   const available = h - titleHeight - footerHeight - 0.8;
   if (available < 4) bad("barcodeError", item.code);
   const s = fitCode(item.code, p, w, available);
@@ -493,8 +538,8 @@ export function labelSymbol(item: Item, p: WarehouseProject) {
   const x = align((labelWidth - s.widthMm) / 2),
     y = align(pad + titleHeight + (available - s.heightMm) / 2);
   const text = (value: string, baseline: number, size: number, cls: string) =>
-    `<text class="ink ${cls}" x="${labelWidth / 2}" y="${baseline}" font-size="${size}" font-weight="${cls === "title" ? 700 : 400}" text-anchor="middle" direction="${/[\u0590-\u08ff]/.test(value) ? "rtl" : "ltr"}" unicode-bidi="plaintext">${xml(value)}</text>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${labelWidth}mm" height="${labelHeight}mm" viewBox="0 0 ${labelWidth} ${labelHeight}" style="overflow:visible" font-family="Arial, sans-serif" fill="#000">${text(title, pad + font, font, "title")}<svg class="ink barcode" x="${x}" y="${y}" width="${s.widthMm}" height="${s.heightMm}" viewBox="0 0 ${s.width} ${s.height}">${s.svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>${item.name ? text(item.code, labelHeight - pad - (item.location ? footerLine : 0) - footerFont * 0.28, footerFont, "code") : ""}${item.location ? text(item.location, labelHeight - pad - footerFont * 0.28, footerFont, "location") : ""}</svg>`;
+    `<text class="ink ${cls}" x="${labelWidth / 2}" y="${baseline}" font-size="${size}" font-weight="${cls === "title" || cls === "code" ? 700 : 400}" text-anchor="middle" direction="${/[\u0590-\u08ff]/.test(value) ? "rtl" : "ltr"}" unicode-bidi="plaintext">${xml(value)}</text>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${labelWidth}mm" height="${labelHeight}mm" viewBox="0 0 ${labelWidth} ${labelHeight}" style="overflow:visible" font-family="Arial, sans-serif" fill="#000">${lines.map((line, i) => text(line, pad + font + i * lineStep(font), font, "title")).join("")}<svg class="ink barcode" x="${x}" y="${y}" width="${s.widthMm}" height="${s.heightMm}" viewBox="0 0 ${s.width} ${s.height}">${s.svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>${item.name ? text(item.code, labelHeight - pad - (item.location ? footerLine : 0) - footerFont * 0.28, footerFont, "code") : ""}${item.location ? text(item.location, labelHeight - pad - footerFont * 0.28, footerFont, "location") : ""}</svg>`;
   const result = {
     html: svg,
     svg,

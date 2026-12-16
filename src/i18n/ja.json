@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "マークス＆スペンサーのラベル",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "製品や出版物に割り当てられた番号を使用してください。記号を生成しても番号は登録されません。",
   "Small retail labels": "小売用の小さなラベル",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "有効なUPC-E番号を使用してください。ナンバーシステムの数字も含めてください。エンコーダーは対応している圧縮パターンをチェックします。"
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "有効なUPC-E番号を使用してください。ナンバーシステムの数字も含めてください。エンコーダーは対応している圧縮パターンをチェックします。",
+  "Enter the text for the label.": "ラベルのテキストを入力してください。",
+  "The label is too small for text.": "ラベルが小さすぎてテキストを入れられません。",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "テキストがラベルに収まりません。短くするか、大きいラベルを選んでください。",
+  "Plain text labels": "テキストのみのラベル",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "任意のテキスト（最大500文字）。長いテキストは自動で複数行に折り返されます。",
+  "Text": "テキスト"
 }

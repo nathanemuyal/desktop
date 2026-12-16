@@ -1,14 +1,14 @@
 import { GIFEncoder, quantize, applyPalette } from "gifenc";
 import { zipSync, strToU8 } from "fflate";
-import { encode } from "../core/barcode";
+import { encode, type LabelBox } from "../core/barcode";
 import {
   safeName,
   type Design,
   type ExportFormat,
   type Row,
 } from "../core/model";
-export async function raster(d: Design) {
-  const result = encode(d);
+export async function raster(d: Design, box?: LabelBox) {
+  const result = encode(d, box);
   const image = new Image();
   const url = URL.createObjectURL(
     new Blob([result.svg], { type: "image/svg+xml" }),
@@ -140,9 +140,10 @@ export function tiff(
 export async function imageBytes(
   d: Design,
   format: Exclude<ExportFormat, "pdf">,
+  box?: LabelBox,
 ) {
-  if (format === "svg") return strToU8(encode(d).svg);
-  const { canvas, ctx } = await raster(d);
+  if (format === "svg") return strToU8(encode(d, box).svg);
+  const { canvas, ctx } = await raster(d, box);
   if (format === "bmp" || format === "tiff") {
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     return format === "bmp"
@@ -181,6 +182,7 @@ export async function batchZip(
   format: Exclude<ExportFormat, "pdf">,
   progress: (n: number) => void,
   signal: AbortSignal,
+  box?: LabelBox,
 ) {
   if (!rows.length) throw Error("Add data before exporting a batch.");
   const files: Record<string, Uint8Array> = {};
@@ -203,6 +205,7 @@ export async function batchZip(
           captionBelow: r.captionBelow || design.captionBelow,
         },
         format,
+        box,
       );
       total += bytes.length;
       if (total > 200_000_000)

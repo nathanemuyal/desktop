@@ -427,5 +427,11 @@
   "Marks & Spencer labels": "Etykiety Marks & Spencer",
   "Use the number assigned to your product or publication; generating a symbol does not register a number.": "Użyj numeru przypisanego do Twojego produktu lub publikacji; wygenerowanie symbolu nie rejestruje numeru.",
   "Small retail labels": "Małe etykiety detaliczne",
-  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Użyj ważnego numeru UPC-E, włączając cyfrę systemu numerowania. Dekoder sprawdza obsługiwany wzór kompresji."
+  "Use a valid UPC-E number, including the number-system digit. The encoder checks the supported compression pattern.": "Użyj ważnego numeru UPC-E, włączając cyfrę systemu numerowania. Dekoder sprawdza obsługiwany wzór kompresji.",
+  "Enter the text for the label.": "Wpisz tekst etykiety.",
+  "The label is too small for text.": "Etykieta jest za mała na tekst.",
+  "The text does not fit on the label. Shorten it or choose a larger label.": "Tekst nie mieści się na etykiecie. Skróć go lub wybierz większą etykietę.",
+  "Plain text labels": "Etykiety tylko z tekstem",
+  "Any text, up to 500 characters. Long text wraps onto more lines by itself.": "Dowolny tekst, do 500 znaków. Długi tekst sam zawija się na kolejne wiersze.",
+  "Text": "Tekst"
 }
