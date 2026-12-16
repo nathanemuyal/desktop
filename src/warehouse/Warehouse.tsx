@@ -98,6 +98,7 @@ export function Warehouse({
   const [page, setPage] = useState(0),
     [listPage, setListPage] = useState(0),
     [notice, setNotice] = useState(""),
+    [clearAsk, setClearAsk] = useState(false),
     [busy, setBusy] = useState(false),
     [stored, setStored] = useState(false);
   const [sequence, setSequence] = useState({
@@ -1789,6 +1790,32 @@ export function Warehouse({
                 >
                   {t("addRow")}
                 </button>
+                {!clearAsk ? (
+                  <button
+                    disabled={!rows.length && !csv && !table.length}
+                    onClick={() => setClearAsk(true)}
+                  >
+                    {t("clearTable")}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="hm-primary"
+                      onClick={() => {
+                        updateItems([]);
+                        setCsv("");
+                        setTable([]);
+                        setListPage(0);
+                        setClearAsk(false);
+                      }}
+                    >
+                      {t("clearTableConfirm")}
+                    </button>
+                    <button onClick={() => setClearAsk(false)}>
+                      {t("clearTableCancel")}
+                    </button>
+                  </>
+                )}
                 {rows.length > 20 && (
                   <>
                     <button
